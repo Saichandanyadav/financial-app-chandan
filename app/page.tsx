@@ -1,65 +1,98 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useTransactionStore } from "@/stores/transaction-store";
+import { useState, useEffect } from "react";
+import SummaryCard from "@/components/dashboard/SummaryCard";
+import OverviewCharts from "@/components/dashboard/OverviewCharts";
+import DateRangePicker from "@/components/ui/DateRangePicker";
+import { LuRefreshCcw } from "react-icons/lu";
+
+const getMonthRange = (year: number, month: number): [string, string] => {
+  const start = `${year}-${String(month + 1).padStart(2, "0")}-01`;
+  const lastDay = new Date(year, month + 1, 0).getDate();
+  const end = `${year}-${String(month + 1).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+  return [start, end];
+};
+
+export default function DashboardPage() {
+  const { totalIncome, totalExpenses, totalBalance, filteredTransactions, setFilters, applyFilters } = useTransactionStore();
+  
+  const now = new Date();
+  const currentMonthRange = getMonthRange(now.getFullYear(), now.getMonth());
+  
+  const [from, setFrom] = useState<string>(currentMonthRange[0]);
+  const [to, setTo] = useState<string>(currentMonthRange[1]);
+
+  useEffect(() => {
+    setFilters({ dateRange: currentMonthRange });
+    applyFilters();
+  }, []);
+
+  const applyDateRange = () => {
+    setFilters({ dateRange: from && to ? [from, to] : null });
+    applyFilters();
+  };
+
+  const resetToMonth = () => {
+    setFrom(currentMonthRange[0]);
+    setTo(currentMonthRange[1]);
+    setFilters({ dateRange: currentMonthRange });
+    applyFilters();
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8 space-y-8 pb-20 overflow-x-hidden">
+      <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h1 className="text-3xl font-black text-slate-900 tracking-tight sm:text-4xl">My Money</h1>
+          <p className="text-slate-500 text-sm mt-1 sm:text-base font-medium">See how much you earned and spent.</p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+
+        <div className="bg-white p-3 rounded-[2rem] border border-slate-100 shadow-sm flex items-center">
+          <div className="flex flex-col sm:flex-row items-center gap-3">
+            <DateRangePicker 
+              from={from} 
+              to={to} 
+              onFromChange={setFrom} 
+              onToChange={setTo} 
+              className="w-full sm:w-auto"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            
+            <div className="flex gap-2 w-full sm:w-auto">
+              <button 
+                onClick={applyDateRange} 
+                className="flex-1 sm:flex-none bg-blue-600 text-white px-6 py-2.5 rounded-2xl text-xs font-black uppercase tracking-widest active:scale-95 transition-all shadow-lg shadow-blue-100 hover:bg-blue-700"
+              >
+                Check
+              </button>
+              <button 
+                onClick={resetToMonth} 
+                className="p-2.5 text-slate-400 bg-slate-50 rounded-2xl active:bg-slate-100 border border-slate-100 transition-colors"
+              >
+                <LuRefreshCcw className="size-5" />
+              </button>
+            </div>
+          </div>
         </div>
-      </main>
+      </div>
+
+      <div className="relative -mx-4 px-4 overflow-hidden sm:mx-0 sm:px-0">
+        <div className="flex overflow-x-auto pb-4 gap-4 snap-x snap-mandatory scrollbar-hide sm:grid sm:grid-cols-3 sm:overflow-visible">
+          <SummaryCard title="In My Wallet" value={totalBalance} type="balance" />
+          <SummaryCard title="Total Earnings" value={totalIncome} type="income" />
+          <SummaryCard title="Total Spent" value={totalExpenses} type="expense" />
+        </div>
+      </div>
+
+      {filteredTransactions.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-20 bg-slate-50/50 rounded-[3rem] border-2 border-dashed border-slate-200">
+          <div className="text-4xl mb-4">🏜️</div>
+          <h3 className="text-slate-900 font-bold">No entries found</h3>
+          <p className="text-slate-400 text-sm mt-1 font-medium">Try picking different dates.</p>
+        </div>
+      ) : (
+        <OverviewCharts />
+      )}
     </div>
   );
 }
